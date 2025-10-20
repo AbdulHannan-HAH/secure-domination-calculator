@@ -32,7 +32,7 @@ def analyze():
         # Build graph
         G = build_apery_graph(apery, S)
         
-        # Compute secure domination number
+        # Compute secure domination number using exact algorithm
         gamma_s, D = secure_domination_number(G)
 
         result = {
@@ -42,7 +42,7 @@ def analyze():
             "num_nodes": len(apery),
             "num_edges": G.number_of_edges(),
             "secure_domination_number": gamma_s,
-            "secure_dominating_set": sorted(D),
+            "secure_dominating_set": sorted(D) if D else [],
         }
 
         return jsonify(result)
@@ -63,7 +63,7 @@ def plot_graph():
         # Build graph
         G = build_apery_graph(apery, S)
         
-        # Compute secure domination number
+        # Compute secure domination number using exact algorithm
         gamma_s, D = secure_domination_number(G)
         
         # Create layout and plot
@@ -72,21 +72,28 @@ def plot_graph():
         plt.figure(figsize=(10, 8))
         
         # Draw non-dominating nodes
-        non_dominating = list(set(G.nodes()) - set(D))
+        non_dominating = list(set(G.nodes()) - set(D)) if D else list(G.nodes())
         nx.draw_networkx_nodes(G, pos, nodelist=non_dominating,
                              node_color="lightblue", node_size=500,
                              edgecolors="black")
         
         # Draw dominating nodes
-        nx.draw_networkx_nodes(G, pos, nodelist=list(D),
-                             node_color="lightgreen", node_size=600,
-                             edgecolors="black", linewidths=2)
+        if D:
+            nx.draw_networkx_nodes(G, pos, nodelist=list(D),
+                                 node_color="lightgreen", node_size=600,
+                                 edgecolors="black", linewidths=2)
         
         # Draw edges and labels
         nx.draw_networkx_edges(G, pos, edge_color="gray", alpha=0.6)
         nx.draw_networkx_labels(G, pos, font_size=8, font_weight="bold")
 
-        plt.title(f"Apéry Graph for S = <{', '.join(map(str, generators))}>\nSecure Domination Number γₛ(G) = {gamma_s}")
+        title = f"Apéry Graph for S = <{', '.join(map(str, generators))}>\n"
+        if gamma_s is not None:
+            title += f"Secure Domination Number γₛ(G) = {gamma_s}"
+        else:
+            title += "No Secure Dominating Set Found"
+            
+        plt.title(title)
         plt.axis('off')
         plt.tight_layout()
 
@@ -112,7 +119,7 @@ def chatbot():
             "2. A set D where every node not in D has a neighbor in D\n"
             "3. AND for every u not in D, there exists v in D such that swapping u and v still dominates\n"
             "4. Measures network security and robustness\n"
-            "5. Computed using hybrid greedy + exact search algorithm"
+            "5. Computed using exact brute-force search algorithm"
         )
     
     elif any(word in user_msg for word in ["apéry", "apery", "set"]):
@@ -146,11 +153,11 @@ def chatbot():
     elif any(word in user_msg for word in ["algorithm", "compute", "calculation"]):
         response = (
             "Secure Domination Algorithm:\n"
-            "1. First: Greedy heuristic for upper bound\n"
-            "2. Then: Exact search from small to large sets\n"
+            "1. Exact brute-force search algorithm\n"
+            "2. Checks all subsets from smallest to largest\n"
             "3. Uses is_secure_dominating_set() verification\n"
-            "4. Hybrid approach balances speed and accuracy\n"
-            "5. Handles graphs up to moderate sizes efficiently"
+            "4. Guaranteed to find optimal solution\n"
+            "5. Best for graphs with up to ~20 vertices"
         )
     
     elif any(word in user_msg for word in ["application", "use", "practical"]):
